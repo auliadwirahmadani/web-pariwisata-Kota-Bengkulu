@@ -29,25 +29,31 @@ public function store(Request $request)
         'password' => ['required'],
     ]);
 
+    // 1️⃣ Coba login
     if (!Auth::attempt($credentials, $request->boolean('remember'))) {
         throw ValidationException::withMessages([
             'email' => __('Email atau password salah.'),
         ]);
     }
 
-    $credentials = $request->only('email', 'password');
+    // 2️⃣ Regenerasi session (wajib demi keamanan)
+    $request->session()->regenerate();
 
-    if (Auth::attempt($credentials)) {
-        $user = Auth::user();
-        if ($user->role === 'admin') {
-            return redirect()->route('admin.dashboard');
-        } else {
-            return redirect()->route('home');
-        }
+    $user = Auth::user();
+
+    // 3️⃣ CEK VERIFIKASI EMAIL
+    if (!$user->hasVerifiedEmail()) {
+        return redirect()->route('verification.notice');
     }
 
-    return back()->withErrors(['login' => 'Email atau password salah']);
+    // 4️⃣ REDIRECT SESUAI ROLE
+    if ($user->role === 'admin') {
+        return redirect()->route('admin.dashboard');
+    }
+
+    return redirect()->route('home');
 }
+
     /**
      * Destroy an authenticated session.
      */
